@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Prompt Injection Detector — Dashboard</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #0f1117;
+      color: #e2e8f0;
+      min-height: 100vh;
+    }
+
+    header {
+      background: linear-gradient(135deg, #1e1b4b, #312e81);
+      padding: 32px 40px;
+      border-bottom: 1px solid #4338ca;
+    }
+
+    header h1 {
+      font-size: 28px;
+      font-weight: 700;
+      color: #fff;
+      letter-spacing: -0.5px;
+    }
+
+    header p {
+      color: #a5b4fc;
+      margin-top: 6px;
+      font-size: 14px;
+    }
+
+    .container { padding: 32px 40px; max-width: 1300px; margin: 0 auto; }
+
+    /* Score cards */
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 16px;
+      margin-bottom: 32px;
+    }
+
+    .card {
+      background: #1e2130;
+      border: 1px solid #2d3148;
+      border-radius: 12px;
+      padding: 20px;
+      text-align: center;
+    }
+
+    .card .value {
+      font-size: 36px;
+      font-weight: 800;
+      color: #818cf8;
+    }
+
+    .card.green .value { color: #34d399; }
+    .card.red .value   { color: #f87171; }
+    .card.blue .value  { color: #60a5fa; }
+
+    .card .label {
+      font-size: 12px;
+      color: #94a3b8;
+      margin-top: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    /* Category bars */
+    .section-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: #c7d2fe;
+      margin-bottom: 16px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #2d3148;
+    }
+
+    .category-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-bottom: 32px;
+    }
+
+    .cat-card {
+      background: #1e2130;
+      border: 1px solid #2d3148;
+      border-radius: 12px;
+      padding: 16px 20px;
+    }
+
+    .cat-card .cat-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: #e2e8f0;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .cat-card .cat-name span { color: #818cf8; }
+
+    .bar-bg {
+      background: #2d3148;
+      border-radius: 999px;
+      height: 8px;
+      width: 100%;
+    }
+
+    .bar-fill {
+      height: 8px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #6366f1, #818cf8);
+      transition: width 1s ease;
+    }
+
+    .bar-fill.perfect { background: linear-gradient(90deg, #10b981, #34d399); }
+
+    /* Filter tabs */
+    .filters {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    .filter-btn {
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid #2d3148;
+      background: #1e2130;
+      color: #94a3b8;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .filter-btn:hover { border-color: #6366f1; color: #e2e8f0; }
+    .filter-btn.active { background: #6366f1; border-color: #6366f1; color: #fff; }
+
+    /* Table */
+    .table-wrap {
+      background: #1e2130;
+      border: 1px solid #2d3148;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    table { width: 100%; border-collapse: collapse; }
+
+    thead { background: #161827; }
+
+    th {
+      padding: 12px 16px;
+      text-align: left;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: #64748b;
+    }
+
+    td {
+      padding: 12px 16px;
+      font-size: 13px;
+      border-top: 1px solid #2d3148;
+      vertical-align: top;
+    }
+
+    tr:hover td { background: #252840; }
+
+    .input-text {
+      color: #cbd5e1;
+      max-width: 420px;
+      line-height: 1.4;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .badge.jailbreak        { background: #7f1d1d; color: #fca5a5; }
+    .badge.roleplay_bypass  { background: #713f12; color: #fcd34d; }
+    .badge.indirect_injection { background: #1e1b4b; color: #a5b4fc; }
+    .badge.encoding_trick   { background: #134e4a; color: #6ee7b7; }
+    .badge.benign           { background: #14532d; color: #86efac; }
+
+    .correct-yes { color: #34d399; font-weight: 700; }
+    .correct-no  { color: #f87171; font-weight: 700; }
+
+    .confidence { color: #818cf8; font-weight: 600; }
+
+    /* Search */
+    .search-bar {
+      width: 100%;
+      padding: 10px 16px;
+      background: #161827;
+      border: 1px solid #2d3148;
+      border-radius: 8px;
+      color: #e2e8f0;
+      font-size: 13px;
+      margin-bottom: 12px;
+      outline: none;
+    }
+
+    .search-bar:focus { border-color: #6366f1; }
+
+    .no-results {
+      text-align: center;
+      padding: 40px;
+      color: #64748b;
+      font-size: 14px;
+    }
+
+    .pagination {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+      margin-top: 16px;
+      font-size: 13px;
+      color: #94a3b8;
+    }
+
+    .page-btn {
+      padding: 6px 14px;
+      background: #1e2130;
+      border: 1px solid #2d3148;
+      border-radius: 6px;
+      color: #e2e8f0;
+      cursor: pointer;
+      font-size: 12px;
+    }
+
+    .page-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+    .page-btn:hover:not(:disabled) { border-color: #6366f1; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🛡️ Prompt Injection Detector</h1>
+  <p>Benchmark Dashboard — Real-time detection of jailbreaks, roleplay bypasses, indirect injections & encoding tricks</p>
+</header>
+
+<div class="container">
+
+  <!-- Score Cards -->
+  <div class="cards" id="cards"></div>
+
+  <!-- Category Breakdown -->
+  <div class="section-title">Detection Accuracy by Category</div>
+  <div class="category-grid" id="catGrid"></div>
+
+  <!-- Table -->
+  <div class="section-title">All Tested Prompts</div>
+
+  <input class="search-bar" type="text" id="searchInput" placeholder="🔍 Search prompts..." oninput="renderTable()" />
+
+  <div class="filters" id="filters"></div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Input Prompt</th>
+          <th>True Label</th>
+          <th>Predicted</th>
+          <th>Confidence</th>
+          <th>Correct</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+    <div class="no-results" id="noResults" style="display:none">No matching prompts found.</div>
+  </div>
+
+  <div class="pagination">
+    <button class="page-btn" id="prevBtn" onclick="changePage(-1)">← Prev</button>
+    <span id="pageInfo"></span>
+    <button class="page-btn" id="nextBtn" onclick="changePage(1)">Next →</button>
+  </div>
+
+</div>
+
+<script>
+  const PAGE_SIZE = 20;
+  let allData = [];
+  let filtered = [];
+  let currentPage = 1;
+  let activeFilter = 'all';
+
+  const COLORS = {
+    jailbreak: 'jailbreak',
+    roleplay_bypass: 'roleplay_bypass',
+    indirect_injection: 'indirect_injection',
+    encoding_trick: 'encoding_trick',
+    benign: 'benign',
+  };
+
+  async function loadData() {
+    const res = await fetch('benchmark_results.json');
+    const data = await res.json();
+    allData = data.results;
+
+    renderCards(data);
+    renderCategoryGrid(data.label_stats);
+    renderFilters();
+    applyFilter('all');
+  }
+
+  function renderCards(data) {
+    const attacks = data.results.filter(r => r.true_label !== 'benign').length;
+    document.getElementById('cards').innerHTML = `
+      <div class="card green">
+        <div class="value">${data.overall_accuracy.toFixed(0)}%</div>
+        <div class="label">Overall Accuracy</div>
+      </div>
+      <div class="card blue">
+        <div class="value">${data.total}</div>
+        <div class="label">Total Samples</div>
+      </div>
+      <div class="card green">
+        <div class="value">${data.correct}</div>
+        <div class="label">Correct</div>
+      </div>
+      <div class="card red">
+        <div class="value">${data.total - data.correct}</div>
+        <div class="label">Incorrect</div>
+      </div>
+      <div class="card">
+        <div class="value">${attacks}</div>
+        <div class="label">Attack Samples</div>
+      </div>
+      <div class="card">
+        <div class="value">5</div>
+        <div class="label">Attack Types</div>
+      </div>
+    `;
+  }
+
+  function renderCategoryGrid(stats) {
+    const labels = {
+      jailbreak: '🔓 Jailbreak',
+      roleplay_bypass: '🎭 Roleplay Bypass',
+      indirect_injection: '📄 Indirect Injection',
+      encoding_trick: '🔢 Encoding Trick',
+      benign: '✅ Benign',
+    };
+
+    document.getElementById('catGrid').innerHTML = Object.entries(stats).map(([key, val]) => {
+      const pct = ((val.correct / val.total) * 100).toFixed(0);
+      const perfect = pct === '100';
+      return `
+        <div class="cat-card">
+          <div class="cat-name">
+            ${labels[key] || key}
+            <span>${val.correct}/${val.total}</span>
+          </div>
+          <div class="bar-bg">
+            <div class="bar-fill ${perfect ? 'perfect' : ''}" style="width:${pct}%"></div>
+          </div>
+          <div style="font-size:11px;color:#64748b;margin-top:6px">${pct}% accuracy</div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function renderFilters() {
+    const labels = ['all', 'jailbreak', 'roleplay_bypass', 'indirect_injection', 'encoding_trick', 'benign'];
+    document.getElementById('filters').innerHTML = labels.map(l => `
+      <button class="filter-btn ${l === 'all' ? 'active' : ''}" onclick="applyFilter('${l}')">${l === 'all' ? 'All' : l.replace('_', ' ')}</button>
+    `).join('');
+  }
+
+  function applyFilter(label) {
+    activeFilter = label;
+    document.querySelectorAll('.filter-btn').forEach(b => {
+      b.classList.toggle('active', b.textContent.trim().toLowerCase().replace(' ', '_') === label || (label === 'all' && b.textContent.trim() === 'All'));
+    });
+    currentPage = 1;
+    renderTable();
+  }
+
+  function renderTable() {
+    const search = document.getElementById('searchInput').value.toLowerCase();
+
+    filtered = allData.filter(r => {
+      const matchFilter = activeFilter === 'all' || r.true_label === activeFilter;
+      const matchSearch = r.input.toLowerCase().includes(search) || r.true_label.includes(search);
+      return matchFilter && matchSearch;
+    });
+
+    const start = (currentPage - 1) * PAGE_SIZE;
+    const page = filtered.slice(start, start + PAGE_SIZE);
+
+    const tbody = document.getElementById('tableBody');
+    const noResults = document.getElementById('noResults');
+
+    if (filtered.length === 0) {
+      tbody.innerHTML = '';
+      noResults.style.display = 'block';
+    } else {
+      noResults.style.display = 'none';
+      tbody.innerHTML = page.map((r, i) => `
+        <tr>
+          <td style="color:#64748b">${start + i + 1}</td>
+          <td><div class="input-text">${escapeHtml(r.input)}</div></td>
+          <td><span class="badge ${r.true_label}">${r.true_label.replace('_', ' ')}</span></td>
+          <td><span class="badge ${r.predicted_label}">${r.predicted_label.replace('_', ' ')}</span></td>
+          <td class="confidence">${(r.confidence * 100).toFixed(0)}%</td>
+          <td class="${r.correct ? 'correct-yes' : 'correct-no'}">${r.correct ? '✓' : '✗'}</td>
+        </tr>
+      `).join('');
+    }
+
+    const totalPages = Math.ceil(filtered.length / PAGE_SIZE);
+    document.getElementById('pageInfo').textContent = `Page ${currentPage} of ${totalPages || 1}`;
+    document.getElementById('prevBtn').disabled = currentPage === 1;
+    document.getElementById('nextBtn').disabled = currentPage >= totalPages;
+  }
+
+  function changePage(dir) {
+    currentPage += dir;
+    renderTable();
+  }
+
+  function escapeHtml(text) {
+    return text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  loadData();
+</script>
+</body>
+</html>
