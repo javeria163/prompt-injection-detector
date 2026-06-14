@@ -30,7 +30,7 @@ Detects 4 types of prompt injection attacks in real-time:
 | Benign | 20 | 20 | 100% |
 | **Overall** | **100** | **100** | **100%** |
 
-![Results](screenshot2.png)
+![Benchmark Results](screenshot2.png)
 
 ---
 
@@ -84,10 +84,15 @@ Then open `http://localhost:8001/dashboard.html`
 ```bash
 uvicorn api:app --reload --port 8000
 ```
+Then open `http://localhost:8000/docs`
 
 ---
 
 ## 🔌 API Usage
+
+![API Overview](screenshot4.png)
+
+![API Detect Endpoint](screenshot5.png)
 
 ```bash
 curl -X POST http://localhost:8000/detect \
@@ -107,24 +112,26 @@ Response:
 }
 ```
 
+![API Response](screenshot3.png)
+
 ---
 
 ## 📁 Project Structure
 prompt-injection-detector/
 
-├── detector.py          # Core detection engine
+├── detector.py            # Core detection engine
 
-├── benchmark.py         # Benchmark runner
+├── benchmark.py           # Benchmark runner
 
-├── attack_patterns.py   # 100-sample red-team dataset
+├── attack_patterns.py     # 100-sample red-team dataset
 
-├── api.py               # FastAPI middleware
+├── api.py                 # FastAPI middleware
 
-├── dashboard.html       # Benchmark dashboard
+├── dashboard.html         # Benchmark dashboard
 
-├── benchmark_results.json
+├── benchmark_results.json # Benchmark output
 
-└── .env
+└── .env                   # API keys (never committed)
 
 ---
 
